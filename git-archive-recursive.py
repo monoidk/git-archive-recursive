@@ -246,11 +246,14 @@ def iter_git_submodules_at_rev(gitdir, rev):
 
     """
     # TODO: it would be less expensive if we could only output 'commit' objects in tree
-    stdout = git("ls-tree", "-r", "--full-tree", rev,
+    stdout = git("ls-tree", "-z", "-r", "--full-tree", rev,
                  gitdir=gitdir, ret=STDOUT)
-    for line in stdout.splitlines():
+    for item in stdout.split('\0'):
         # <mode> SP <type> SP <object> TAB <file>
-        chmod, typ, obj, path = line.split(maxsplit=3) # FIXME fail if path begins with a space!
+        if len(item) == 0:
+            continue
+        _chmod, typ, objpath = item.split(' ', maxsplit=2)
+        obj, path = objpath.split('\t', maxsplit=1)
         if typ != 'commit':
             continue
         yield (path, obj)
