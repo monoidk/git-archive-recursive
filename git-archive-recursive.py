@@ -12,6 +12,7 @@ import time
 
 DEFAULT_NPROC = multiprocessing.cpu_count()
 DEBUG = False
+VERBOSE = False
 
 def make_parser():
     parser = argparse.ArgumentParser(
@@ -73,6 +74,9 @@ Current known limitations:
     gar.add_argument('-n', '--dry-run', action='store_true',
                      help='just verify everything is there, but don\'t actually create the output archive')
 
+    gar.add_argument('-v', '--verbose', action='store_true',
+                     help='verbose display of progress information')
+
     gar.add_argument('--debug', action='store_true',
                      help='verbose display of debug information')
 
@@ -89,7 +93,8 @@ def error(message):
     print("error: "+message, file=sys.stderr)
 
 def info(message):
-    print(message, file=sys.stderr)
+    if VERBOSE:
+        print(message, file=sys.stderr)
 
 def iterable(obj):
     try:
@@ -346,6 +351,10 @@ def main(args):
     if opt.debug:
         global DEBUG
         DEBUG = True
+
+    if opt.verbose:
+        global VERBOSE
+        VERBOSE = True
 
     final_output = opt.output
 
