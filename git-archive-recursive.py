@@ -284,7 +284,7 @@ def recursively_iter_repos(top, top_gitdir, top_rev, gitdirs, depth_count_down=-
                 if config:
                     cfg = "\n".join([ f"  {k}: {v}" for k, v in config.items() ])
                     info(f"FYI, the .gitmodule at that time described it like that:\n{cfg}");
-            sys.exit(0)
+            sys.exit(1)
         yield from recursively_iter_repos(fullpath, gitdir, rev, gitdirs,
                                           depth_count_down=depth_count_down - 1)
 
