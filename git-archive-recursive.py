@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 
-import os
-import sys
-from pathlib import Path
-import subprocess
 import argparse
 from collections import OrderedDict
-import time
 import multiprocessing
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
 
 DEFAULT_NPROC = multiprocessing.cpu_count()
 DEBUG = False
