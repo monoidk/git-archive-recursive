@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 import time
 
 DEFAULT_NPROC = multiprocessing.cpu_count()
@@ -49,7 +50,7 @@ Current known limitations:
     ga.add_argument('rev', metavar='tree-ish', nargs='?', default='HEAD',
                     help='archive this commit, defaults to HEAD. See man git-archive')
 
-    ga.add_argument('-o', '--output', metavar='<file>', type=str, required=True,
+    ga.add_argument('-o', '--output', metavar='<file>', type=str,
                     help='required, output archive file path. See man git-archive')
 
     ga.add_argument('--format', metavar='<format>', type=str,
@@ -346,14 +347,14 @@ def main(args):
         global DEBUG
         DEBUG = True
 
-    if opt.format is None:
-        for ext in ['tar.gz', 'tar', 'tgz', 'zip']:
-            if opt.output.endswith('.' + ext):
-                opt.format = ext
+    final_output = opt.output
 
-    SUPPORTED_FORMAT = ['tar']
-    if opt.format not in SUPPORTED_FORMAT:
-        fatal(f"unsupported format {opt.format!r}, {sys.argv[0]} only supports {SUPPORTED_FORMAT!r}")
+    if opt.format is None and final_output is not None:
+        for ext in ['tar.gz', 'tgz', 'zip']:
+            if opt.output.endswith('.' + ext):
+                fatal(f"unsupported format {ext}, {sys.argv[0]} only supports 'tar'")
+    if opt.format is None:
+        opt.format = 'tar'
 
     top_rev = git("rev-parse", opt.rev, ret=STDOUT).strip()
 
@@ -372,59 +373,59 @@ def main(args):
 
     jobs = ParallelJobs(opt.nproc)
 
-    top_slash = top + '/'
-    total = 0
-    for fullpath, gitdir, rev in recursively_iter_repos(top, top_gitdir, top_rev, gitdirs, depth_count_down=opt.depth):
-        prefix = fullpath + '/' # trailing / needed for --prefix
-        assert prefix.startswith(top_slash), f"path {prefix!r} not under top {top_slash!r} ?"
-        prefix = prefix[len(top_slash):]
-        prefix = opt.prefix + prefix # now prepend root prefix option
-        ud = argparse.Namespace()
-        ud.step = 'gitarchive'
-        # We could use rev for the filename, BUT buggy if same submodule+rev
-        # commit at different location!
-        ud.output = opt.output + "." + str(total)
-        msg = f"git archive {total+1}: {prefix}"
-        if DEBUG:
-            msg += f"\n  gitdir:{str(gitdir)!r} at:{rev} output:{ud.output!r}"
+    with tempfile.TemporaryDirectory() as tmpdirname:
+        top_slash = top + '/'
+        total = 0
+        for fullpath, gitdir, rev in recursively_iter_repos(top, top_gitdir, top_rev, gitdirs, depth_count_down=opt.depth):
+            prefix = fullpath + '/' # trailing / needed for --prefix
+            assert prefix.startswith(top_slash), f"path {prefix!r} not under top {top_slash!r} ?"
+            prefix = prefix[len(top_slash):]
+            prefix = opt.prefix + prefix # now prepend root prefix option
+            ud = argparse.Namespace()
+            ud.step = 'gitarchive'
+            ud.output = f"{tmpdirname}/{total}.tar"
+            msg = f"git archive {total+1}: {prefix}"
+            if DEBUG:
+                msg += f"\n  gitdir:{str(gitdir)!r} at:{rev} output:{ud.output!r}"
+            if opt.dry_run:
+                info(f"Dry-run: {msg}")
+            else:
+                info(f"Launching {msg}")
+                jobs.launch(
+                    "git", "--git-dir", gitdir, "archive",
+                    "--format", opt.format,
+                    "--output", ud.output, rev,
+                    "--prefix", prefix,
+                    userdata=ud)
+            total += 1
+
         if opt.dry_run:
-            info(f"Dry-run: {msg}")
-        else:
-            info(f"Launching {msg}")
-            jobs.launch(
-                "git", "--git-dir", gitdir, "archive",
-                "--format", opt.format,
-                "--output", ud.output, rev,
-                "--prefix", prefix,
-                userdata=ud)
-        total += 1
+            info("Dry-run done.")
+            return 0
 
-    if opt.dry_run:
-        info("Dry-run done.")
-        return 0
+        if final_output is not None:
+            try:
+                os.unlink(final_output) # tar will create it the first time
+            except FileNotFoundError:
+                pass
 
-    final_output = opt.output
-    try:
-        os.unlink(final_output) # tar will create it the first time
-    except FileNotFoundError:
-        pass
-
-    done = 0
-    while jobs.can_wait():
-        info(f"Waiting and concatenating {done+1}/{total}...")
-        proc = jobs.wait_next_in_order()
-        if proc.returncode != 0:
-            fatal(f"git archive command failed ({proc.returncode}): {proc.args!r}")
-        ud = proc.userdata
-        assert opt.format == 'tar', "only support tar"
-        ret = run("tar", "--concatenate", "-f", final_output, ud.output)
-        try:
-            os.unlink(ud.output)
-        except:
-            warning(f"unexpected exception during cleanup of {ud.output!r}: {sys.exc_info()[0]}")
-            pass
-        done += 1
-
+        done = 0
+        while jobs.can_wait():
+            info(f"Waiting and concatenating {done+1}/{total}...")
+            proc = jobs.wait_next_in_order()
+            if proc.returncode != 0:
+                fatal(f"git archive command failed ({proc.returncode}): {proc.args!r}")
+            ud = proc.userdata
+            output = final_output if final_output is not None else f"{tmpdirname}/final.tar"
+            ret = run("tar", "--concatenate", "-f", output, ud.output)
+            try:
+                os.unlink(ud.output)
+            except:
+                warning(f"unexpected exception during cleanup of {ud.output!r}: {sys.exc_info()[0]}")
+                pass
+            done += 1
+        if final_output != output:
+            run("cat", output)
     info("Done.")
 
     return 0
