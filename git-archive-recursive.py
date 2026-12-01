@@ -2,12 +2,10 @@
 
 import os
 import sys
-import os.path
 from pathlib import Path
 import subprocess
 import argparse
 from collections import OrderedDict
-import argparse
 import time
 import multiprocessing
 
