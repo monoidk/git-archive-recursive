@@ -88,7 +88,7 @@ def error(message):
     print("error: "+message, file=sys.stderr)
 
 def info(message):
-    print(message)
+    print(message, file=sys.stderr)
 
 def iterable(obj):
     try:
@@ -311,7 +311,7 @@ class ParallelJobs:
         if nproc <= 0:
             nproc = -1
         self.nproc = nproc
-        #print(f'running {self.nproc} parallel jobs')
+        #print(f'running {self.nproc} parallel jobs', file=sys.stderr)
 
     def launch(self, *cmd, userdata=None):
         if self.nproc > 1:
