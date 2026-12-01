@@ -60,7 +60,7 @@ Current known limitations:
 
     gar = parser.add_argument_group('git-archive-recursive specific arguments')
 
-    gar.add_argument('-j', metavar='<nproc>', dest='nproc', type=int, default=DEFAULT_NPROC,
+    gar.add_argument('-j', '--nproc', metavar='<nproc>', type=int, default=DEFAULT_NPROC,
                      help=f'number of concurrent git-archive jobs, 0 means infinity, defaults to {DEFAULT_NPROC}')
 
     gar.add_argument('--lookup', metavar='<git-dir-ish>', action='append', type=str,
