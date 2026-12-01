@@ -46,7 +46,7 @@ Current known limitations:
 
     ga = parser.add_argument_group('git-archive(-like) arguments')
 
-    ga.add_argument('tree-ish', nargs='?',
+    ga.add_argument('rev', metavar='tree-ish', nargs='?', default='HEAD',
                     help='archive this commit, defaults to HEAD. See man git-archive')
 
     ga.add_argument('-o', '--output', metavar='<file>', type=str, required=True,
@@ -342,10 +342,6 @@ def main(args):
     if opt.debug:
         global DEBUG
         DEBUG = True
-
-    opt.rev = getattr(opt, 'tree-ish')
-    if opt.rev is None:
-        opt.rev = 'HEAD'
 
     if opt.format is None:
         for ext in ['tar.gz', 'tar', 'tgz', 'zip']:
