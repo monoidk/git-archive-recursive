@@ -69,7 +69,7 @@ Current known limitations:
     gar.add_argument('-d', '--depth', type=int, default=-1,
                      help='max recursive submodule depth, 0 means only the top git, -1 means infinite depth (the default)')
 
-    gar.add_argument('-n', '--dry-run', dest='dryrun', action='store_true',
+    gar.add_argument('-n', '--dry-run', action='store_true',
                      help='just verify everything is there, but don\'t actually create the output archive')
 
     gar.add_argument('--debug', action='store_true',
@@ -388,7 +388,7 @@ def main(args):
         msg = f"git archive {total+1}: {prefix}"
         if DEBUG:
             msg += f"\n  gitdir:{str(gitdir)!r} at:{rev} output:{ud.output!r}"
-        if opt.dryrun:
+        if opt.dry_run:
             info(f"Dry-run: {msg}")
         else:
             info(f"Launching {msg}")
@@ -400,7 +400,7 @@ def main(args):
                 userdata=ud)
         total += 1
 
-    if opt.dryrun:
+    if opt.dry_run:
         info("Dry-run done.")
         return 0
 
