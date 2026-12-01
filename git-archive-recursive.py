@@ -382,7 +382,7 @@ def main(args):
         prefix = opt.prefix + prefix # now prepend root prefix option
         ud = argparse.Namespace()
         ud.step = 'gitarchive'
-        # We could use rev for the filename, BUT buggee if same submodule+rev
+        # We could use rev for the filename, BUT buggy if same submodule+rev
         # commit at different location!
         ud.output = opt.output + "." + str(total)
         msg = f"git archive {total+1}: {prefix}"
